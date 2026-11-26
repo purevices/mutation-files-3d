@@ -1,4 +1,14 @@
-const teamSize = 9;
+const team = [
+  { name: "Jharold Kurt C. Ceniza", character: "joker" },
+  { name: "Aeron Johann L. Jumpay", character: "skull" },
+  { name: "Asia Fahima A. Papaladun", character: "queen" },
+  { name: "Rhain Laurence C. Ramos" },
+  { name: "Akiesha Eunice M. Caraan" },
+  { name: "Mcbrian Kyle Q. Magbalon" },
+  { name: "Chantielle Airam I. Maang" },
+  { name: "Mariette Lauren M. Sunga" },
+  { name: "Sophia Nicole D. Fernandez" }
+];
 const speakers = { joker: "Joker", queen: "Queen", skull: "Skull" };
 const typingTones = {
   joker: { wave: "triangle", startHz: 495, endHz: 320, level: .045 },
@@ -244,11 +254,22 @@ function rowsMarkup(rows) {
   ).join("");
 }
 
-for (let member = 1; member <= teamSize; member++) {
+for (const [index, { name, character }] of team.entries()) {
   const credit = document.createElement("li");
-  credit.style.setProperty("--i", member - 1);
+  credit.style.setProperty("--i", index);
   credit.tabIndex = -1; // reachable with the arrow keys
-  credit.innerHTML = '<b aria-hidden="true">' + String(member).padStart(2, "0") + '</b><span>Team member ' + member + '</span>';
+  const number = document.createElement("b");
+  number.setAttribute("aria-hidden", "true");
+  number.textContent = String(index + 1).padStart(2, "0");
+  const description = document.createElement("span");
+  description.textContent = name;
+  credit.append(number, description);
+  if (character) {
+    credit.dataset.character = character;
+    const roleLabel = document.createElement("small");
+    roleLabel.textContent = speakers[character];
+    description.append(roleLabel);
+  }
   creditsList.append(credit);
 }
 motionToggle.addEventListener("click", () => {
@@ -590,9 +611,6 @@ modeButtons.forEach(button => button.addEventListener("pointerenter", (event) =>
 for (const button of [get("next"), get("previous"), chapterContinue, chapterBack]) button.addEventListener("pointerenter", (event) => {
   if (event.pointerType !== "touch") throwSparks(event.clientX, event.clientY, story);
 });
-for (const credit of creditsList.children) credit.addEventListener("pointerenter", (event) => {
-  if (event.pointerType !== "touch") throwSparks(event.clientX, event.clientY, get("credits"));
-});
 modeButtons.forEach((button, index) => {
   button.addEventListener("focus", () => selectModeButton(index));
   button.addEventListener("click", () => selectModeButton(index));
@@ -703,10 +721,6 @@ document.addEventListener("keydown", (event) => {
     else if (key === "arrowleft") target = cards[index - 1] ?? cards[index];
     else target = cards[index + 1] ?? cards[index];
     target.focus({ preventScroll: true });
-    if (target !== menuButton && target !== cards[index]) {
-      const box = target.getBoundingClientRect();
-      throwSparks(box.left + box.width / 2, box.top + box.height / 2, get("credits"));
-    }
     return;
   }
   if (presentation.dataset.mode === "quiz") {

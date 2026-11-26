@@ -321,12 +321,19 @@ h1:focus, h2:focus { outline: none; }
 .dialogue-continue[data-ready]::after { opacity: 1; border-color: var(--dark-red); }
 .dialogue-continue[data-ready]:is(:hover, :focus-visible, :active)::after { border-color: currentColor; }
 .credits {
-  --credits-red: #ff2734;
   display: grid;
   align-items: end;
   padding: clamp(144px, 36svh, 420px) clamp(24px, 9vw, 160px) clamp(32px, 12svh, 144px);
-  background: linear-gradient(180deg, transparent 29%, #09090940 50%, #090909b8 82%),
-    #190c0e url("backgrounds/credits.jpg") center / cover no-repeat;
+  background: #121212;
+}
+.credits::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent, #121212 92%), url("backgrounds/credits.jpg") center / cover no-repeat;
+  filter: grayscale(1);
+  opacity: .26;
 }
 .credits-sheet { width: min(100%, 1440px); margin-inline: auto; }
 .credits-sheet h2 {
@@ -358,7 +365,6 @@ h1:focus, h2:focus { outline: none; }
   clip-path: polygon(5% 3%, 100% 0, 94% 97%, 0 100%);
   font: 700 clamp(1.15rem, 1.8vw, 1.75rem)/1.12 var(--interface);
 }
-#credits-list li:nth-child(3n + 2) { background: var(--credits-red); }
 
 .quiz-content {
   --sheet-cut: polygon(0 3%, 95% 0, 100% 4%, 97% 95%, 92% 98%, 3% 100%);
@@ -646,8 +652,6 @@ h1:focus, h2:focus { outline: none; }
   .quiz-content { width: calc(100% - 40px); margin: 88px auto 32px; }
   .credits {
     padding: clamp(220px, 38svh, 340px) 24px 40px;
-    background: linear-gradient(180deg, transparent 120px, #09090924 200px, #150c0ef5 390px),
-      #150c0e url("backgrounds/credits.jpg") 68% top / max(100%, 680px) auto no-repeat;
   }
   .credits-sheet h2 { margin-left: 0; }
   #credits-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1064,15 +1068,6 @@ html, body, #presentation, #presentation * { cursor: url("data:image/svg+xml,%3C
 .quiz-keyboard span:nth-child(3) kbd { background: #fffaf2; color: #090909; }
 @media (prefers-reduced-motion: reduce) { .answer { transition: none; } }
 
-/* ===== Epic credits (menu language) ===== */
-.credits {
-  background: linear-gradient(180deg, #09090900 25%, #090909a0 60%, #090909e6 100%),
-    #190c0e url("backgrounds/credits.jpg") center / cover no-repeat;
-}
-.credits-stars {
-  clip-path: polygon(72% 0, 100% 0, 100% 100%, 58% 100%);
-  opacity: .92;
-}
 .credits-band {
   position: absolute; z-index: -1; left: -10%; right: -10%; top: 46%; height: 34%;
   background: radial-gradient(circle, #fffaf233 28%, transparent 34%) 0 0 / 11px 11px, #e8001e;
@@ -1127,10 +1122,14 @@ html, body, #presentation, #presentation * { cursor: url("data:image/svg+xml,%3C
   transition: background-color 120ms, translate 240ms cubic-bezier(.34,1.8,.5,1);
 }
 #credits-list li::before { background: #090909; translate: 6px 6px; }
-#credits-list li::after { background: #fffaf2; }
-#credits-list li:nth-child(3n + 2) { color: #fffaf2; rotate: 0deg; }
+#credits-list li::after { background: var(--credit-fill, #e0ddd9); }
+#credits-list li:nth-child(3n + 2) { rotate: 0deg; }
 #credits-list li:nth-child(3n) { rotate: 1.6deg; }
-#credits-list li:nth-child(3n + 2)::after { background: #e8001e; }
+#credits-list li[data-character="joker"] { --credit-fill: #e8001e; color: #fffaf2; }
+#credits-list li[data-character="skull"] { --credit-fill: #ffdb38; }
+#credits-list li[data-character="queen"] { --credit-fill: #c4adff; }
+#credits-list li[data-character="joker"] b { background: #fffaf2; color: #aa0016; }
+#credits-list li small { display: block; margin-top: .16em; font-size: .62em; letter-spacing: .07em; }
 #credits-list li b {
   flex: none; display: grid; place-items: center;
   min-width: 2.1em; padding: .12em .2em;
@@ -1139,10 +1138,8 @@ html, body, #presentation, #presentation * { cursor: url("data:image/svg+xml,%3C
   clip-path: polygon(0 8%, 100% 0, 92% 100%, 6% 92%);
   rotate: -6deg;
 }
-#credits-list li:nth-child(3n + 2) b { background: #fffaf2; color: #e8001e; }
-#credits-list li:is(:hover, :focus-visible) { scale: 1.07; rotate: -3deg; translate: 0 -4px; z-index: 2; color: #090909; }
-#credits-list li:is(:hover, :focus-visible)::after { background: #3ff2ff; }
-#credits-list li:is(:hover, :focus-visible)::before { background: #e8001e; translate: 9px 9px; }
+#credits-list li:is(:hover, :focus-visible) { scale: 1.07; rotate: -3deg; translate: 0 -4px; z-index: 2; }
+#credits-list li:is(:hover, :focus-visible)::before { background: var(--credit-fill, #fffaf2); translate: 9px 9px; }
 @keyframes card-slam {
   0% { opacity: 0; transform: translateX(-60vw) skewX(-25deg) scale(.8); }
   70% { opacity: 1; transform: translateX(8px) skewX(4deg) scale(1.04); }
