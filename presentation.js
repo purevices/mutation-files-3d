@@ -112,7 +112,6 @@ let typingFrame = 0;
 let typingAudio;
 let typingVoice;
 let diagramCues = [];
-let copyingErrorShown = false;
 let questionIndex = 0;
 let score = 0;
 let selectedAnswer = null;
@@ -391,6 +390,7 @@ function renderStory() {
   visual.hidden = !diagram;
   get("conversation-stage").classList.toggle("has-visual", Boolean(diagram));
   if (item.demo) {
+    let copyingErrorShown = false;
     const copyButton = get("copy-demo");
     const copy = visual.querySelectorAll(".bases")[1];
     const copiedBase = copy.children[1];
@@ -402,7 +402,6 @@ function renderStory() {
       copy.setAttribute("aria-label", copyingErrorShown ? "A, C, G, C" : "A, T, G, C");
       get("copy-readout").textContent = copyingErrorShown ? "C replaced T in the copy." : "The letters match.";
     };
-    if (copyingErrorShown) updateCopy();
     copyButton.addEventListener("click", () => {
       copyingErrorShown = !copyingErrorShown;
       updateCopy();
@@ -424,7 +423,6 @@ function moveStory(direction) {
   }
   if (currentScene + direction === sceneData.length) {
     currentScene = 0;
-    copyingErrorShown = false;
     startQuiz();
   } else if (currentScene + direction >= 0) {
     currentScene += direction;
