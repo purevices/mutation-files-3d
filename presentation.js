@@ -211,6 +211,9 @@ function showMode(mode) {
 
 function openMainMenu() {
   if (presentation.dataset.mode !== "title") return;
+  const music = get("background-music");
+  music.volume = .25;
+  music.play().catch(() => {});
   showMode("menu");
 }
 
@@ -491,20 +494,21 @@ function answerQuiz(value) {
 }
 
 presentation.addEventListener("click", (event) => {
-  if (!event.target.closest("button:enabled")) return;
+  const button = event.target.closest("button:enabled");
+  if (!button) return;
   hoverSound.pause();
-  replaySound(clickSound);
+  if (button !== pressStart) replaySound(clickSound);
 }, { capture: true });
 // Keyboard moves get the same hover sound as the mouse.
 let keyboardMove = false;
 document.addEventListener("keydown", () => { keyboardMove = true; }, { capture: true });
 document.addEventListener("pointerdown", () => { keyboardMove = false; }, { capture: true });
 presentation.addEventListener("focusin", (event) => {
-  if (keyboardMove && event.target.closest("button:enabled, #credits-list li")) replaySound(hoverSound);
+  if (keyboardMove && event.target !== pressStart && event.target.closest("button:enabled, #credits-list li")) replaySound(hoverSound);
 });
 presentation.addEventListener("pointerover", (event) => {
   const button = event.target.closest("button:enabled");
-  if (event.pointerType !== "touch" && button && !button.contains(event.relatedTarget)) {
+  if (event.pointerType !== "touch" && button && button !== pressStart && !button.contains(event.relatedTarget)) {
     replaySound(hoverSound);
   }
 });

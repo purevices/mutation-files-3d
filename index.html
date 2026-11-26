@@ -7,12 +7,13 @@
   <title>Mutation Files</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="station.css">
-  <script src="presentation.js?v=highlights" defer></script>
+  <script src="presentation.js?v=title-music" defer></script>
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
   <script type="module" src="station.js"></script>
 </head>
 <body>
   <main id="presentation" data-mode="title">
+    <audio id="background-music" src="sounds/beneath-the-mask.mp3" preload="auto" loop></audio>
     <div class="mode-wipe" id="mode-wipe" aria-hidden="true"><i></i><i></i><i></i></div>
     <header class="toolbar" aria-label="Presentation controls" id="toolbar" hidden>
       <button id="menu-button" class="control command-control" type="button" hidden>Menu</button>
