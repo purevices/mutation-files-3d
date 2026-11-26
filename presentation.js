@@ -97,7 +97,7 @@ const story = get("story");
 const scriptLine = get("script-line");
 const typedLine = get("typed-line");
 const speakerName = get("speaker-name");
-const speakerPortrait = get("speaker-portrait");
+const speakerPortraits = story.querySelectorAll(".speaker-portrait");
 const visual = get("story-visual");
 const chapterBack = get("chapter-back");
 const chapterContinue = get("chapter-continue");
@@ -354,10 +354,13 @@ function renderStory() {
   }
 
   const speakerChanged = story.dataset.speaker !== item.speaker;
+  const speakerPortrait = get(item.speaker + "-portrait");
   if (speakerChanged) {
     story.dataset.speaker = item.speaker;
     ransom(speakerName, speakers[item.speaker]);
-    speakerPortrait.src = "characters/" + item.speaker + ".png";
+    for (const portrait of speakerPortraits) {
+      portrait.hidden = portrait !== speakerPortrait;
+    }
   }
   let diagram = "";
   if (item.demo) {

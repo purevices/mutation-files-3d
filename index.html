@@ -7,7 +7,7 @@
   <title>Mutation Files</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="station.css">
-  <script src="presentation.js" defer></script>
+  <script src="presentation.js?v=portraits" defer></script>
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
   <script type="module" src="station.js"></script>
 </head>
@@ -80,7 +80,9 @@
       </div>
       <div class="conversation" id="story-layout">
         <div class="conversation-stage" id="conversation-stage">
-          <img class="speaker-portrait" id="speaker-portrait" width="530" height="500" alt="">
+          <img class="speaker-portrait" id="joker-portrait" src="characters/joker.png" width="530" height="500" alt="" hidden>
+          <img class="speaker-portrait" id="queen-portrait" src="characters/queen.png" width="530" height="500" alt="" hidden>
+          <img class="speaker-portrait" id="skull-portrait" src="characters/skull.png" width="530" height="500" alt="" hidden>
           <aside class="story-visual paper-panel" id="story-visual" aria-label="Story diagram" hidden></aside>
         </div>
         <article class="dialogue paper-panel" id="dialogue" aria-labelledby="speaker-name">
