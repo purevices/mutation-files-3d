@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <title>Mutation Files</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="station.css">
+  <script src="presentation.js" defer></script>
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+  <script type="module" src="station.js"></script>
+</head>
+<body>
+  <main id="presentation" data-mode="title">
+    <div class="mode-wipe" id="mode-wipe" aria-hidden="true"><i></i><i></i><i></i></div>
+    <header class="toolbar" aria-label="Presentation controls" id="toolbar" hidden>
+      <button id="menu-button" class="control command-control" type="button" hidden>Menu</button>
+      <button id="motion-toggle" class="control command-control" type="button" aria-pressed="false" hidden>Pause backdrop</button>
+    </header>
+    <div id="playback-backdrop" class="playback-backdrop" aria-hidden="true">
+      <video id="backdrop-video" src="backgrounds/rain-loop.webm" poster="backgrounds/rain-poster.webp" loop muted playsinline preload="auto"></video>
+    </div>
+
+    <canvas id="station" class="station" aria-hidden="true"></canvas>
+
+    <section id="title" class="title-screen screen" aria-labelledby="title-heading">
+      <div class="station-lockup">
+        <h1 id="title-heading"><img class="title-logo" src="persona5-logo.png" alt="Persona 5"></h1>
+        <button id="press-start" class="mode-button" type="button" data-current><strong class="ransom">Press any button</strong></button>
+      </div>
+      <p class="station-credit">3D models: <a href="https://sketchfab.com/3d-models/ren-9c3da3983da347a0a3d40aa2159b8306">Ren</a>, <a href="https://sketchfab.com/3d-models/ann-ddbad45a910f4fb9bafa9f13c2f2ced0">Ann</a>, <a href="https://sketchfab.com/3d-models/akechi-bd4a617406ea4973a07e37d0674b470b">Akechi</a>, <a href="https://sketchfab.com/3d-models/morgana-persona-5-playstation-4-c39122925d17434b9702714397045ae3">Morgana</a> by <a href="https://sketchfab.com/oscar3dmodel">oscar3dmodel</a> · <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+    </section>
+
+    <section id="menu" class="menu screen" aria-labelledby="menu-title" hidden>
+      <div class="menu-tags">
+        <h1 class="title-block" id="menu-title" tabindex="-1" aria-label="Mutation Files"><span class="ransom" aria-hidden="true">Mutation</span><span class="ransom" aria-hidden="true">Files</span></h1>
+        <p class="menu-number" aria-hidden="true"><span id="menu-number">01</span></p>
+      </div>
+      <nav class="mode-list" aria-label="Select a mode">
+        <button class="mode-button" id="start-story" type="button" data-current>
+          <strong class="ransom">Story Mode</strong><small>The two-chapter presentation</small>
+        </button>
+        <button class="mode-button" id="start-quiz" type="button">
+          <strong class="ransom">Energizer</strong><small>True or False</small>
+        </button>
+        <button class="mode-button" id="open-credits" type="button">
+          <strong class="ransom">Credits</strong><small>Meet the team</small>
+        </button>
+      </nav>
+      <p class="menu-command" aria-hidden="true"><span class="ransom" id="menu-command">Command</span><small id="menu-hint"></small></p>
+      <p class="menu-keyboard"><span><kbd>↑</kbd> <kbd>↓</kbd> Select</span><span><kbd>Enter</kbd> Confirm</span></p>
+    </section>
+
+
+    <section id="credits" class="credits screen" aria-labelledby="credits-title" hidden>
+      <div class="menu-stars credits-stars" aria-hidden="true"></div>
+      <div class="credits-band" aria-hidden="true"></div>
+      <div class="credits-sheet">
+        <p class="credits-kicker" aria-hidden="true">The team behind</p>
+        <h2 id="credits-title" tabindex="-1" aria-label="Credits"><span class="ransom" aria-hidden="true">Credits</span></h2>
+        <ol id="credits-list" aria-label="Presentation team"></ol>
+      </div>
+      <p class="menu-keyboard credits-keyboard"><span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Move</span><span><kbd>Esc</kbd> Menu</span></p>
+    </section>
+
+    <section id="story" class="story screen" aria-labelledby="speaker-name" hidden>
+      <div class="story-hud" aria-hidden="true"></div>
+      <p class="menu-keyboard story-keyboard"><span><kbd>←</kbd><kbd>→</kbd> Move</span><span><kbd>Enter</kbd> Continue</span><span><kbd>Esc</kbd> Menu</span></p>
+      <div class="chapter-intro" id="chapter-intro" hidden>
+        <div class="credits-band chapter-band" aria-hidden="true"></div>
+        <div class="chapter-lockup">
+          <p id="chapter-number"></p>
+          <h2 id="chapter-title" class="ransom" tabindex="-1"></h2>
+          <div class="chapter-actions">
+            <button id="chapter-back" class="control command-control" type="button" hidden>Back</button>
+            <button id="chapter-continue" class="control command-control primary" type="button">Begin chapter</button>
+          </div>
+        </div>
+      </div>
+      <div class="conversation" id="story-layout">
+        <div class="conversation-stage" id="conversation-stage">
+          <img class="speaker-portrait" id="speaker-portrait" width="530" height="500" alt="">
+          <aside class="story-visual paper-panel" id="story-visual" aria-label="Story diagram" hidden></aside>
+        </div>
+        <article class="dialogue paper-panel" id="dialogue" aria-labelledby="speaker-name">
+          <h2 id="speaker-name" class="ransom" tabindex="-1"></h2>
+          <p class="dialogue-line">
+            <span id="script-line" aria-live="polite"></span>
+            <span id="typed-line" aria-hidden="true"></span>
+          </p>
+          <div class="dialogue-actions" role="group" aria-label="Story navigation">
+            <button class="dialogue-back" id="previous" type="button">Back</button>
+            <button class="dialogue-continue" id="next" type="button">Continue</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="quiz" class="quiz screen" aria-labelledby="quiz-title" hidden>
+      <article class="quiz-content paper-panel">
+        <p class="chapter-label" id="quiz-count">Energizer</p>
+        <h2 id="quiz-title" tabindex="-1"></h2>
+        <p class="quiz-instruction" id="quiz-instruction"></p>
+        <div class="answer-buttons" id="answers" role="group" aria-label="Choose an answer">
+          <button class="control answer" id="true" type="button" aria-keyshortcuts="T">True <kbd aria-hidden="true">T</kbd></button>
+          <button class="control answer" id="false" type="button" aria-keyshortcuts="F">False <kbd aria-hidden="true">F</kbd></button>
+        </div>
+        <div id="feedback" class="feedback" role="status">
+          <strong id="feedback-result"></strong>
+          <p id="feedback-explanation"></p>
+        </div>
+        <button class="control command-control primary" id="quiz-next" type="button" hidden>Next question</button>
+      </article>
+      <p class="menu-keyboard quiz-keyboard"><span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Move</span><span><kbd>Enter</kbd> Confirm</span><span><kbd>Esc</kbd> Menu</span></p>
+    </section>
+  </main>
+</body>
+</html>
