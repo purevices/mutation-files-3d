@@ -1,9 +1,12 @@
 // 3D subway station backdrop for the title and menu.
 import * as THREE from "three";
 import { GLTFLoader } from "./vendor/addons/loaders/GLTFLoader.js";
+import { mergeGeometries } from "./vendor/addons/utils/BufferGeometryUtils.js";
 
 const presentation = document.getElementById("presentation");
 const canvas = document.getElementById("station");
+const menu = document.getElementById("menu");
+const menuButtons = [...menu.querySelectorAll(".mode-button")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const RED = 0xe60012;
 
@@ -29,8 +32,16 @@ platformFill.position.set(2, 4, 7);
 scene.add(platformFill);
 const edgeMat = new THREE.LineBasicMaterial({ color: 0x050505 });
 
-const flat = (color) => new THREE.MeshBasicMaterial({ color });
-const lit = (color) => new THREE.MeshLambertMaterial({ color });
+const flatMaterials = new Map();
+const litMaterials = new Map();
+const flat = (color) => {
+  if (!flatMaterials.has(color)) flatMaterials.set(color, new THREE.MeshBasicMaterial({ color }));
+  return flatMaterials.get(color);
+};
+const lit = (color) => {
+  if (!litMaterials.has(color)) litMaterials.set(color, new THREE.MeshLambertMaterial({ color }));
+  return litMaterials.get(color);
+};
 function box(w, h, d, material, x, y, z, parent = scene) {
   const geometry = new THREE.BoxGeometry(w, h, d);
   const mesh = new THREE.Mesh(geometry, material);
@@ -39,6 +50,34 @@ function box(w, h, d, material, x, y, z, parent = scene) {
   mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), edgeMat)); // ink outlines like the reference
   parent.add(mesh);
   return mesh;
+}
+
+// Keep separate batches for each train car and each section of the station so they can still be culled.
+function batchBoxes(parent, castShadow = false) {
+  const sections = new Map();
+  for (const mesh of [...parent.children]) {
+    if (mesh.geometry?.type !== "BoxGeometry") continue;
+    const section = parent === scene ? Math.floor(mesh.position.x / 12) : 0;
+    if (!sections.has(section)) sections.set(section, { surfaces: new Map(), outlines: [] });
+    const { surfaces, outlines } = sections.get(section);
+    if (!surfaces.has(mesh.material)) surfaces.set(mesh.material, []);
+    mesh.updateMatrix();
+    surfaces.get(mesh.material).push(mesh.geometry.applyMatrix4(mesh.matrix));
+    outlines.push(mesh.children[0].geometry.applyMatrix4(mesh.matrix));
+    parent.remove(mesh);
+  }
+  for (const { surfaces, outlines } of sections.values()) {
+    for (const [material, geometries] of surfaces) {
+      const mesh = new THREE.Mesh(mergeGeometries(geometries), material);
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = true;
+      mesh.matrixAutoUpdate = false;
+      parent.add(mesh);
+    }
+    const edges = new THREE.LineSegments(mergeGeometries(outlines), edgeMat);
+    edges.matrixAutoUpdate = false;
+    parent.add(edges);
+  }
 }
 function canvasTexture(w, h, draw) {
   const c = document.createElement("canvas");
@@ -95,6 +134,9 @@ billboard.position.set(0, 3, -6.8);
 scene.add(billboard);
 box(11.4, 5.9, .2, lit(0xe8e8e8), 0, 3, -6.92);
 let boardWord = "MUTATION";
+let boardTime = 0;
+let lastBoardTime;
+let lastBoardWord;
 function drawBoard(t) {
   const g = boardCtx, w = board.width, h = board.height;
   g.fillStyle = "#e60012"; g.fillRect(0, 0, w, h);
@@ -116,7 +158,16 @@ function drawBoard(t) {
   g.restore();
   boardTex.needsUpdate = true;
 }
-document.fonts.load('900 100px "Passion One"').then(() => drawBoard(0));
+billboard.onBeforeRender = () => {
+  if (boardTime === lastBoardTime && boardWord === lastBoardWord) return;
+  drawBoard(boardTime);
+  lastBoardTime = boardTime;
+  lastBoardWord = boardWord;
+};
+document.fonts.load('900 100px "Passion One"').then(() => {
+  lastBoardWord = undefined;
+  requestStationFrame();
+});
 
 // ---- Departure board with a live clock ----
 const clockCanvas = document.createElement("canvas");
@@ -128,18 +179,21 @@ clock.position.set(8, 4.3, 1.5);
 clock.rotation.y = -.5;
 scene.add(clock);
 box(.06, .8, .06, lit(0x444444), 8, 5.1, 1.5);
+let lastClockLabel;
 function drawClock() {
+  const label = new Date().toTimeString().slice(0, 5);
+  if (label === lastClockLabel) return;
+  lastClockLabel = label;
   const g = clockCanvas.getContext("2d");
   g.fillStyle = "#0b0b0b"; g.fillRect(0, 0, 256, 96);
   g.fillStyle = "#e60012"; g.fillRect(0, 0, 256, 22);
   g.font = "bold 16px monospace"; g.fillStyle = "#fffaf2"; g.fillText("NEXT  DNA LINE", 10, 16);
   g.font = "bold 50px monospace"; g.fillStyle = "#39ff6a";
-  g.fillText(new Date().toTimeString().slice(0, 5), 18, 78);
+  g.fillText(label, 18, 78);
   g.fillStyle = "#e60012"; g.fillText("M", 200, 78);
   clockTex.needsUpdate = true;
+  requestStationFrame();
 }
-drawClock();
-setInterval(drawClock, 10000);
 
 // ---- Red benches ----
 const benchRed = flat(0xc8000f);
@@ -152,6 +206,7 @@ for (const [x, z, rot] of [[9, -3, 0], [14, -3, 0], [-14, -3, 0], [20, 1, -Math.
   box(3.6, .5, .1, lit(0x222222), 1.35, .27, 0, bench);
   bench.position.set(x, 0, z);
   bench.rotation.y = rot;
+  batchBoxes(bench);
   scene.add(bench);
 }
 
@@ -170,12 +225,14 @@ function makeTrain(cars) {
       box(1.6, 1, 3.04, dark, w, 2.05, 0, car);
     }
     for (const d of [-3.75, 3.75]) box(1.2, 2.4, 3.05, lit(0xbdbdbd), d, 1.6, 0, car);
+    batchBoxes(car);
     train.add(car);
   }
   // rounded-ish nose so the end reads as a cab
   const nose = box(.8, 3.1, 2.8, body, -6.9, 1.6, 0, train);
   box(.82, .9, 2.2, dark, -6.92, 2.2, 0, train);
   nose.scale.set(1, 1, 1);
+  batchBoxes(train);
   scene.add(train);
   return train;
 }
@@ -193,9 +250,10 @@ for (const x of [-7, 3, 15]) {
   for (const bx of [-1.25, 1.25]) box(.08, 1.05, .08, lit(0xe0e0e0), bx, .52, 0, barrier);
   box(2.4, .25, .03, flat(RED), 0, .75, 0, barrier);
   barrier.position.set(x, 0, 4.2);
-  barrier.traverse(o => { o.castShadow = o.isMesh; });
+  batchBoxes(barrier, true);
   scene.add(barrier);
 }
+batchBoxes(scene);
 
 // ---- One model per character, with a dedicated shot for each menu option ----
 const loader = new GLTFLoader();
@@ -247,11 +305,11 @@ Promise.all(["ren", "ann", "akechi", "morgana"].map(load)).then(([ren, ann, akec
       action.timeScale = .85 + Math.random() * .3;
       mixer.update(0);
     }
-    mixers.push(mixer);
     const holder = fit(model, size);
     holder.position.set(x, 0, z);
     holder.rotation.y = face;
     characterModels.set(name, holder);
+    if (clip) mixers.push({ mixer, holder });
     scene.add(holder);
   }
   // the cat sits up on the departure board, like the reference
@@ -265,7 +323,9 @@ Promise.all(["ren", "ann", "akechi", "morgana"].map(load)).then(([ren, ann, akec
 }).catch((error) => console.error("Station models failed to load", error));
 
 function animateCast(dt) {
-  for (const mixer of mixers) mixer.update(dt);
+  for (const { mixer, holder } of mixers) {
+    if (holder.visible) mixer.update(dt);
+  }
 }
 
 // ---- Camera shots: title wide, one per menu item ----
@@ -278,6 +338,26 @@ const shots = {
 const words = ["STORY", "ENERGIZER", "CREDITS"];
 const target = { pos: shots.title.pos.clone(), look: shots.title.look.clone() };
 const current = { pos: target.pos.clone(), look: target.look.clone() };
+let stationFrame = 0;
+let lastFrameTime;
+let elapsed = 0;
+
+function requestStationFrame() {
+  if (!stationFrame && !canvas.hidden && !document.hidden) {
+    stationFrame = requestAnimationFrame(frame);
+  }
+}
+
+function syncStationFrames() {
+  if (canvas.hidden || document.hidden) {
+    cancelAnimationFrame(stationFrame);
+    stationFrame = 0;
+    lastFrameTime = undefined;
+    return;
+  }
+  drawClock();
+  requestStationFrame();
+}
 
 function retarget() {
   const mode = presentation.dataset.mode;
@@ -285,8 +365,7 @@ function retarget() {
   let shot = shots.title;
   boardWord = "MUTATION";
   if (mode === "menu") {
-    const buttons = [...document.querySelectorAll("#menu .mode-button")];
-    const index = Math.max(0, buttons.findIndex(button => button.hasAttribute("data-current")));
+    const index = Math.max(0, menuButtons.findIndex(button => button.hasAttribute("data-current")));
     selectedCharacter = CAST[index][0];
     boardWord = words[index];
     shot = shots.menu[index];
@@ -297,6 +376,7 @@ function retarget() {
   target.pos.copy(shot.pos);
   target.look.copy(shot.look);
   canvas.hidden = !["title", "menu"].includes(mode);
+  syncStationFrames();
 }
 new MutationObserver(retarget).observe(presentation, { attributes: true, subtree: true, attributeFilter: ["data-mode", "data-current"] });
 retarget();
@@ -307,18 +387,24 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  requestStationFrame();
 }
 addEventListener("resize", resize);
 resize();
+document.addEventListener("visibilitychange", syncStationFrames);
+reducedMotion.addEventListener("change", () => {
+  lastFrameTime = undefined;
+  requestStationFrame();
+});
+setInterval(() => {
+  if (!canvas.hidden && !document.hidden) drawClock();
+}, 10000);
 
-const timer = new THREE.Clock();
-let last = 0;
-function frame() {
-  requestAnimationFrame(frame);
-  if (canvas.hidden) return;
-  const t = timer.getElapsedTime();
-  const dt = Math.min(t - last, .1);
-  last = t;
+function frame(time) {
+  stationFrame = 0;
+  if (canvas.hidden || document.hidden) return;
+  const dt = lastFrameTime === undefined ? 0 : Math.min((time - lastFrameTime) / 1000, .1);
+  lastFrameTime = time;
   const still = reducedMotion.matches;
   const isMenu = presentation.dataset.mode === "menu";
 
@@ -330,8 +416,8 @@ function frame() {
   const fov = isMenu ? (camera.aspect < 1 ? 64 : 47) : 78;
   camera.fov = THREE.MathUtils.lerp(camera.fov, fov, k);
   camera.updateProjectionMatrix();
+  const t = elapsed;
   if (!still) {
-    const menu = document.getElementById("menu");
     const mx = parseFloat(menu.style.getPropertyValue("--mx")) || 0;
     const my = parseFloat(menu.style.getPropertyValue("--my")) || 0;
     const drift = isMenu ? .28 : 1;
@@ -346,8 +432,9 @@ function frame() {
     animateCast(dt);
     passing.position.x -= passSpeed * dt;
     if (passing.position.x < -LENGTH / 2 - passLength - 10) passing.position.x = LENGTH / 2 + 30;
-    drawBoard(t);
+    boardTime = t;
+    elapsed += dt;
   }
   renderer.render(scene, camera);
+  if (!still) requestStationFrame();
 }
-frame();
